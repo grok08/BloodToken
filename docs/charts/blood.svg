@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="164" height="26" role="img" aria-label="Runtime written in Blood">
+  <rect width="164" height="26" rx="5" fill="#343e50"/>
+  <path d="M90 0h69q5 0 5 5v16q0 5-5 5H90Z" fill="#a32240"/>
+  <g font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="white" text-anchor="middle">
+    <text x="45" y="18">RUNTIME</text><text x="127" y="18">BLOOD</text>
+  </g>
+</svg>

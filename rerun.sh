@@ -16,3 +16,4 @@ cp benchmarks/before/bloodtoken data/before
 "$py" benchmarks/controls.py
 "$py" benchmarks/rss.py
 "$py" benchmarks/report.py
+"$py" benchmarks/charts.py
