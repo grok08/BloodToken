@@ -1,0 +1,109 @@
+namespace bloodtoken
+
+fn suffix(s: str, i: u64) -> u64 {
+    if i+1 >= s.len() || s.byte(i) != 39 { return i }
+    let x = s.byte(i+1) | 32
+    if x == 's' || x == 't' || x == 'm' || x == 'd' { return i+2 }
+    if i+2 < s.len() {
+        let y = s.byte(i+2) | 32
+        if (x == 'l' && y == 'l') || ((x == 'v' || x == 'r') && y == 'e') { return i+3 }
+    }
+    i
+}
+
+fn newline(s: str, i: u64) -> bool { s.byte(i) == 10 || s.byte(i) == 13 }
+
+fn letters(m: [u8], s: str, start: u64, large: bool) -> u64 {
+    let i = start
+    if !large {
+        while i < s.len() {
+            let k = category(m,s,i)
+            if k == 0 || k > 3 { break }
+            i = advance(s,i)
+        }
+        return i
+    }
+    // The upper and lower character sets overlap on uncased letters and marks.
+    let shared: u64 = 0
+    while i < s.len() {
+        let k = category(m,s,i)
+        if k != 1 && k != 3 && k != 4 { break }
+        i = advance(s,i)
+        if k != 1 { shared = i }
+    }
+    if i < s.len() && category(m,s,i) == 2 {
+        while i < s.len() {
+            let k = category(m,s,i)
+            if k < 2 || k > 4 { break }
+            i = advance(s,i)
+        }
+    } else if shared > 0 { i = shared }
+    if i == start { return start }
+    suffix(s,i)
+}
+
+pub fn modern(m: [u8], s: str, start: u64, large: bool) -> u64 {
+    if !large {
+        let contraction = suffix(s,start)
+        if contraction > start { return contraction }
+    }
+    let k = category(m,s,start)
+    let next = advance(s,start)
+    if k == 5 {
+        let i = next
+        for _ in 0..2 {
+            if i >= s.len() || category(m,s,i) != 5 { break }
+            i = advance(s,i)
+        }
+        return i
+    }
+    if k >= 1 && k <= 3 { return letters(m,s,start,large) }
+    if !newline(s,start) && next < s.len() {
+        let end = letters(m,s,next,large)
+        if end > next { return end }
+    }
+    if large && k == 4 { return letters(m,s,start,true) }
+    let i = if s.byte(start) == 32 { next } else { start }
+    let first = i
+    while i < s.len() {
+        let c = category(m,s,i)
+        if c != 0 && c != 4 { break }
+        i = advance(s,i)
+    }
+    if i > first {
+        while i < s.len() && (newline(s,i) || (large && s.byte(i) == 47)) { i += 1 }
+        return i
+    }
+    i = start
+    let last = start
+    let line = start
+    while i < s.len() && category(m,s,i) == 6 {
+        last = i
+        i = advance(s,i)
+        if newline(s,last) { line = i }
+    }
+    if !large && i == s.len() { return i }
+    if line > start { return line }
+    if i < s.len() && last > start { return last }
+    i
+}
+
+fn wide(m: [u8], i: u64) -> u64 {
+    word(m,i) + word(m,i+2)*65536
+}
+
+pub fn modern_pair(m: [u8], a: u64, b: u64) -> u64 {
+    if a < 256 && b < 256 {
+        let rank = wide(m,1114368+(a*256+b)*4)
+        if rank == 0 { return 1000000 }
+        return rank
+    }
+    let pos = (a*65537+b*257+a*b*31)%1048576
+    loop {
+        let i = 1376512 + pos*12
+        let rank = wide(m,i+8)
+        if rank == 0 { return 1000000 }
+        if wide(m,i) == a && wide(m,i+4) == b { return rank }
+        pos = (pos+1)%1048576
+    }
+}

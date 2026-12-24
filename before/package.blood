@@ -1,0 +1,5 @@
+Package {
+    name: "bloodtoken"
+    version: "0.1.0"
+    entry: "bloodtoken.main"
+}

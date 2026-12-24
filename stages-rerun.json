@@ -1,0 +1,18 @@
+{
+  "before/asian": {
+    "split": 7.555174,
+    "full": 197.984171
+  },
+  "before/mixed": {
+    "split": 17.164699,
+    "full": 246.834767
+  },
+  "after/asian": {
+    "split": 6.061099,
+    "full": 68.596946
+  },
+  "after/mixed": {
+    "split": 14.552433,
+    "full": 110.234799
+  }
+}

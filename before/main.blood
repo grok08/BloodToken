@@ -1,0 +1,133 @@
+namespace bloodtoken
+
+pub fn category(m: [u8], s: str, i: u64) -> u8 {
+    let b = s.byte(i)
+    if b < 128 { return m[b.to_u64()] }
+    m[std.text.decode_char(s, i).c.to_u64()]
+}
+
+pub fn advance(s: str, i: u64) -> u64 {
+    let b = s.byte(i)
+    if b < 128 { i+1 } else if b < 224 { i+2 } else if b < 240 { i+3 } else { i+4 }
+}
+
+// GPT-2 contractions, optional leading ASCII space, and whitespace lookahead.
+fn boundary(m: [u8], s: str, start: u64) -> u64 {
+    let i = start
+    if s.byte(i) == 39 && i+1 < s.len() {
+        let x = s.byte(i+1)
+        if x == 's' || x == 't' || x == 'm' || x == 'd' { return i+2 }
+        if i+2 < s.len() {
+            let y = s.byte(i+2)
+            if (x == 'l' && y == 'l') || ((x == 'v' || x == 'r') && y == 'e') { return i+3 }
+        }
+    }
+    if s.byte(i) == 32 && i+1 < s.len() && category(m,s,i+1) != 3 { i += 1 }
+    let kind = category(m,s,i)
+    let last = i
+    i = advance(s,i)
+    while i < s.len() && category(m,s,i) == kind {
+        last = i
+        i = advance(s,i)
+    }
+    if kind == 3 && i < s.len() && last > start { return last }
+    i
+}
+
+pub fn word(m: [u8], i: u64) -> u64 {
+    m[i].to_u64() + 256*m[i+1].to_u64()
+}
+
+fn pair(m: [u8], a: u64, b: u64) -> u64 {
+    if m.len() != 2031872 { return modern_pair(m,a,b) }
+    if a < 256 && b < 256 {
+        let r = word(m,1900800+(a*256+b)*2)
+        if r == 0 { return 1000000 }
+        return r
+    }
+    let pos = (a*65537 + b*257 + a*b*31) % 131072
+    loop {
+        let i = 1114368 + pos*6
+        if m[i+5] == 0 { return 1000000 }
+        if word(m,i) == a && word(m,i+2) == b { return word(m,i+4) }
+        pos = (pos+1) % 131072
+    }
+}
+
+pub fn encode(m: [u8], s: str, large: bool) -> Vec<u64> {
+    let ids = Vec.with_capacity<u64>(s.len())
+    let ranks = Vec.new<u64>()
+    let start: u64 = 0
+    while start < s.len() {
+        let end = if m.len() == 2031872 { boundary(m,s,start) } else { modern(m,s,start,large) }
+        let base = ids.len()
+        for i in start..end { ids.push(m[1114112+s.byte(i).to_u64()].to_u64()) }
+        // For long pieces, only adjacent ranks change after a merge.
+        let cache = end-start >= 12
+        if cache {
+            ranks.clear()
+            for j in base..(ids.len()-1) { ranks.push(pair(m,ids[j],ids[j+1])) }
+        }
+        while ids.len() > base+1 {
+            let best: u64 = 1000000
+            let at = base
+            for j in base..(ids.len()-1) {
+                let rank = if cache { ranks[j-base] } else { pair(m,ids[j],ids[j+1]) }
+                if rank < best {
+                    best = rank
+                    at = j
+                }
+            }
+            if best == 1000000 { break }
+            ids[at] = best
+            for j in (at+1)..(ids.len()-1) { ids[j] = ids[j+1] }
+            let _ = ids.pop() ?? 0
+            if cache {
+                if at > base { ranks[at-base-1] = pair(m,ids[at-1],best) }
+                if at+1 < ids.len() {
+                    ranks[at-base] = pair(m,best,ids[at+1])
+                    for j in (at+1)..(ids.len()-1) { ranks[j-base] = ranks[j-base+1] }
+                }
+            }
+        }
+        start = end
+    }
+    ids
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, std.sys.Clock } fails { std.sys.IoError, std.Malformed } {
+    let args = std.os.args()
+    if args.len() != 2 && args.len() != 3 {
+        std.sys.Stdio.eprintln("usage: bloodtoken FILE RUNS [gpt2|cl100k_base|o200k_base] (0 prints IDs)")
+        return 2
+    }
+    let name = if args.len() == 3 { args[2].clone() } else { "gpt2" }
+    let large = name == "o200k_base"
+    if !large && name != "cl100k_base" && name != "gpt2" { return 2 }
+    let path = if name == "gpt2" { "data/model.bin" } else { "data/$name.bin" }
+    let m = std.sys.Fs.read(path)?
+    let expected: u64 = if name == "gpt2" { 2031872 } else { 13959424 }
+    if m.len() != expected { return 2 }
+    let s = std.sys.Fs.read_text(args[0])?
+    let runs = std.num.parse_u64(args[1]) ?? 0
+    if runs == 0 {
+        let ids = encode(m,s,large)
+        let out = ""
+        for id in ids { out.push("$id\n") }
+        std.sys.Stdio.write_out(out)?
+    } else {
+        let count = encode(m,s,large).len()
+        for _ in 0..runs {
+            let t = std.sys.Clock.now()
+            let result = encode(m,s,large)
+            let ns = std.sys.Clock.now() - t
+            assert result.len() == count
+            std.sys.Stdio.write_out("$ns\n")?
+        }
+    }
+    0
+}
+
+test "utf8 byte widths" {
+    assert advance("A日",1) == 4
+}

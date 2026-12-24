@@ -1,0 +1,46 @@
+{
+  "o200k_base/asian.txt": {
+    "before": 24.31,
+    "after": 29.19
+  },
+  "o200k_base/mixed.txt": {
+    "before": 26.37,
+    "after": 31.19
+  },
+  "o200k_base/east-dev.txt": {
+    "before": 16.05,
+    "after": 20.88
+  },
+  "o200k_base/mixed-dev.txt": {
+    "before": 22.42,
+    "after": 27.07
+  },
+  "o200k_base/latin.txt": {
+    "before": 24.65,
+    "after": 29.3
+  },
+  "cl100k_base/latin.txt": {
+    "before": 25.34,
+    "after": 25.35
+  },
+  "cl100k_base/asian.txt": {
+    "before": 27.92,
+    "after": 28.05
+  },
+  "cl100k_base/mixed.txt": {
+    "before": 37.2,
+    "after": 37.21
+  },
+  "gpt2/http.txt": {
+    "before": 6.26,
+    "after": 6.27
+  },
+  "gpt2/parser.ts": {
+    "before": 7.54,
+    "after": 7.64
+  },
+  "gpt2/ja.txt": {
+    "before": 4.33,
+    "after": 4.21
+  }
+}

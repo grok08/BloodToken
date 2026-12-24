@@ -1,0 +1,91 @@
+namespace bloodtoken
+
+@derive(Copy)
+struct Entry { start: u64, len: u64, base: u64, count: u64 }
+
+// Each cell contains the current token and the priority of its right edge.
+// Shift a single contiguous range and update only the two affected edges.
+fn blocked(table: [u8], pos: u64, b: u8) -> bool {
+    (table[pos+b.to_u64()/8].to_u64() & (1 << (b.to_u64()%8))) != 0
+}
+
+// If neither neighbor can cross into the scalar before its last internal
+// merge, contracting it first preserves the order of all dependent merges.
+fn merge(initial: [u8], m: [u8], s: str, start: u64, end: u64, mut ids: Vec<u64>, mut cells: Vec<u64>) {
+    cells.clear()
+    let a: u64 = 1000000
+    let i = start
+    while i < end {
+        let c = s.byte(i)
+        let b = m[1114112+c.to_u64()].to_u64()
+        let next = i+1
+        if c >= 192 && c < 240 {
+            let stop = advance(s,i)
+            let pos = std.text.decode_char(s,i).c.to_u64()*68
+            let id = word(initial,pos) + word(initial,pos+2)*65536
+            if id != 0 && (i == start || !blocked(initial,pos+4,s.byte(i-1))) && (stop == end || !blocked(initial,pos+36,s.byte(stop))) {
+                b = id
+                next = stop
+            }
+        }
+        if a != 1000000 { cells.push(a + modern_pair(m,a,b)*262144) }
+        a = b
+        i = next
+    }
+    cells.push(a + 1000000*262144)
+    let n = cells.len()
+    while n > 1 {
+        let at: u64 = 0
+        let best: u64 = 1000000
+        for i in 0..(n-1) {
+            let rank = cells[i] / 262144
+            if rank < best {
+                best = rank
+                at = i
+            }
+        }
+        if best == 1000000 { break }
+        if at > 0 {
+            let left = cells[at-1] % 262144
+            cells[at-1] = left + modern_pair(m,left,best)*262144
+        }
+        let right = if at+2 < n { modern_pair(m,best,cells[at+2]%262144) } else { 1000000 }
+        cells[at] = best + right*262144
+        n -= 1
+        for i in (at+1)..n { cells[i] = cells[i+1] }
+    }
+    for i in 0..n { ids.push(cells[i]%262144) }
+}
+
+pub fn fast(m: [u8], s: str, initial: [u8]) -> Vec<u64> {
+    let ids = Vec.with_capacity<u64>(s.len())
+    let cells = Vec.new<u64>()
+    let slots: u64 = if s.len() < 4096 { 64 } else { 16384 }
+    let memo = Vec.with_capacity<Entry>(slots)
+    for _ in 0..slots { memo.push(Entry { start: 0, len: 0, base: 0, count: 0 }) }
+    let start: u64 = 0
+    while start < s.len() {
+        let end = modern(m,s,start,true)
+        let size = end-start
+        if size == 1 {
+            ids.push(m[1114112+s.byte(start).to_u64()].to_u64())
+        } else {
+            let h: u64 = 0
+            for i in start..end { h = (h*257+s.byte(i).to_u64())%4294967296 }
+            let index = (h ^ (h >> 16)) % slots
+            let e = memo[index]
+            if e.len == size && s[e.start..(e.start+size)] == s[start..end] {
+                for i in e.base..(e.base+e.count) {
+                    let id = ids[i]
+                    ids.push(id)
+                }
+            } else {
+                let base = ids.len()
+                merge(initial,m,s,start,end,mut ids,mut cells)
+                memo[index] = Entry { start, len: size, base, count: ids.len()-base }
+            }
+        }
+        start = end
+    }
+    ids
+}

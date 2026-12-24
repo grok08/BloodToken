@@ -1,0 +1,5 @@
+.venv/
+data/
+bloodtoken
+.blood/
+__pycache__/
