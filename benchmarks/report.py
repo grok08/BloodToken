@@ -2,19 +2,19 @@
 from pathlib import Path
 import json
 
-data=json.loads(Path('comparison.json').read_text())
+data=json.loads(Path('results/comparison.json').read_text())
 assert len(data)==11
-rss=json.loads(Path('native_rss.json').read_text())
+rss=json.loads(Path('results/native_rss.json').read_text())
 lines=['# Before and after on the same machine','',
        'All five interfaces returned matching IDs on each row. '
        f'The comparison covers {sum(r["tokens"] for r in data.values()):,} IDs. '
-       'See [method and limitations](OPTIMIZATION.md) and [all samples](comparison.json).','']
+       'See [method and limitations](OPTIMIZATION.md) and [all samples](../results/comparison.json).','']
 for metric,title in [('median_ms','Median encoding time in ms'),('peak_rss_mib','Peak resident memory in MiB')]:
     lines.extend(['## '+title,'',
       '| Encoding / dataset | Before | After | Change | tiktoken buffer | tiktoken list | Hugging Face |',
       '|---|---:|---:|---:|---:|---:|---:|'])
     if metric=='peak_rss_mib':
-        lines[-2:-2]=['BloodToken uses the separate [GNU time run](native_rss.json) to avoid a 20.79 MiB launcher floor. Reference peaks use wait4. See the method notes.','']
+        lines[-2:-2]=['BloodToken uses the separate [GNU time run](../results/native_rss.json) to avoid a 20.79 MiB launcher floor. Reference peaks use wait4. See the method notes.','']
     for name,row in data.items():
         a,b,c,d,e=[row[key][metric] for key in ['before','after','buffer','list','hf']]
         if metric=='peak_rss_mib':
@@ -28,4 +28,4 @@ for name,row in data.items():
     if name.startswith('o200k'):
         vals=[', '.join(f"{b['median_ms']:.2f}" for b in row[key]['rounds']) for key in ['before','after','buffer']]
         lines.append('| '+name+' | '+' | '.join(vals)+' |')
-Path('COMPARISON.md').write_text(chr(10).join(lines)+chr(10))
+Path('docs/COMPARISON.md').write_text(chr(10).join(lines)+chr(10))

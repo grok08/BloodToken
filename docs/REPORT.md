@@ -18,7 +18,7 @@ The first run fetches model weights and public corpora. Only use trusted model f
 
 ## Data
 
-[corpus.py](corpus.py) takes sentence text from the training splits of [Universal Dependencies release 2.15](https://github.com/UniversalDependencies), capped at 1,200,000 UTF-8 bytes per language, ending at a sentence boundary. Russian uses part a. There is no padding or repetition. Each group is one document. The results reflect the relative amounts of text in those groups. Source repositories include attribution and licensing. Data stays local and is excluded from Git.
+[corpus.py](../tools/corpus.py) takes sentence text from the training splits of [Universal Dependencies release 2.15](https://github.com/UniversalDependencies), capped at 1,200,000 UTF-8 bytes per language, ending at a sentence boundary. Russian uses part a. There is no padding or repetition. Each group is one document. The results reflect the relative amounts of text in those groups. Source repositories include attribution and licensing. Data stays local and is excluded from Git.
 
 | Group | Sources | Bytes | cl100k IDs | o200k IDs |
 |---|---|---:|---:|---:|
@@ -28,13 +28,13 @@ The first run fetches model weights and public corpora. Only use trusted model f
 
 ## Method
 
-The Blood encoder uses Unicode class tables, encoding-specific splitting, and ranked BPE pair lookups. [models.py](models.py) derives native tables and Hugging Face BPE models from tiktoken ranks. The Hugging Face splitter uses the matching regex, with the bounded possessive digit quantifier changed to a plain bounded quantifier because its regex engine otherwise groups runs longer than three digits. Special markers are ordinary text. The encoder accepts valid UTF-8. Decode, special-token handling and streaming are outside this version. Pathologically long individual pieces can take quadratic time.
+The Blood encoder uses Unicode class tables, encoding-specific splitting, and ranked BPE pair lookups. [models.py](../tools/models.py) derives native tables and Hugging Face BPE models from tiktoken ranks. The Hugging Face splitter uses the matching regex, with the bounded possessive digit quantifier changed to a plain bounded quantifier because its regex engine otherwise groups runs longer than three digits. Special markers are ordinary text. The encoder accepts valid UTF-8. Decode, special-token handling and streaming are outside this version. Pathologically long individual pieces can take quadratic time.
 
-[verify.py](verify.py) compares every emitted ID against tiktoken on all six combinations and extra edge cases. Passing this corpus does not guarantee agreement for all Unicode versions and inputs.
+[verify.py](../tests/verify.py) compares every emitted ID against tiktoken on all six combinations and extra edge cases. Passing this corpus does not guarantee agreement for all Unicode versions and inputs.
 
-[Multilingual benchmark](multilingual.py) on Intel Core Ultra 7 155H, Ubuntu WSL, Python 3.12.13, tiktoken 0.14.0 and Hugging Face tokenizers 0.22.2. A fresh process runs each combination sequentially in shuffled order. Times are medians of five warm encodes following one warmup. Input reads, startup, weight loading and printing are excluded. Blood returns a native vector of 64-bit IDs. The tiktoken buffer path uses a private API to avoid Python list conversion. The list path uses encode_ordinary. Hugging Face builds metadata and extracts a Python ID list. These measurements compare the specific interfaces and include their output costs.
+[Multilingual benchmark](../benchmarks/multilingual.py) on Intel Core Ultra 7 155H, Ubuntu WSL, Python 3.12.13, tiktoken 0.14.0 and Hugging Face tokenizers 0.22.2. A fresh process runs each combination sequentially in shuffled order. Times are medians of five warm encodes following one warmup. Input reads, startup, weight loading and printing are excluded. Blood returns a native vector of 64-bit IDs. The tiktoken buffer path uses a private API to avoid Python list conversion. The list path uses encode_ordinary. Hugging Face builds metadata and extracts a Python ID list. These measurements compare the specific interfaces and include their output costs.
 
-Peak RSS comes from Linux wait4 for the full lifetime of each worker, including imports, model loading, input, warmup, and outputs. This captures process footprint, including Python where used. It cannot isolate the tokenizer's working memory or show peak memory during encoding alone. Each peak comes from one process. Shared system load and CPU frequency may affect timings. See [samples and input hashes](multilingual.json).
+Peak RSS comes from Linux wait4 for the full lifetime of each worker, including imports, model loading, input, warmup, and outputs. This captures process footprint, including Python where used. It cannot isolate the tokenizer's working memory or show peak memory during encoding alone. Each peak comes from one process. Shared system load and CPU frequency may affect timings. See [samples and input hashes](../results/multilingual.json).
 
 ## Median time in milliseconds
 

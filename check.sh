@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 python=.venv/bin/python
-"$python" models.py
-"$python" shortcuts.py
-"$python" corpus.py
+"$python" tools/models.py
+"$python" tools/shortcuts.py
+"$python" tools/corpus.py
 bash build.sh
-"$python" verify.py
-"$python" multilingual.py
+"$python" tests/verify.py
+"$python" benchmarks/multilingual.py

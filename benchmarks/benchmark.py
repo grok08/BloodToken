@@ -65,5 +65,5 @@ for name in ["http.txt","parser.ts","ja.txt"]:
     print(name,count,medians,flush=True)
     report["results"][name] = dict(bytes=path.stat().st_size, tokens=count,
         sha256=hashlib.sha256(path.read_bytes()).hexdigest(), median_ms=medians, samples_ns=samples)
-Path("results.json").write_text(json.dumps(report,indent=2)+"\n")
+Path("results/results.json").write_text(json.dumps(report,indent=2)+"\n")
 

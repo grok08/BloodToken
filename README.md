@@ -1,10 +1,23 @@
 # BloodToken
 
-See the [optimized results](COMPARISON.md) and [profiling notes](OPTIMIZATION.md). Run `bash rerun.sh` to repeat the full comparison.
+See the [optimized results](docs/COMPARISON.md) and [profiling notes](docs/OPTIMIZATION.md). Run `bash rerun.sh` to repeat the full comparison.
 
 A native Blood encoder for GPT-2, cl100k_base and o200k_base ordinary text. It takes valid UTF-8 and returns token IDs. It needs only the compiled binary and a prepared model at runtime. Python prepares the model and runs comparisons.
 
-See the [multilingual benchmark and setup](REPORT.md) for cl100k_base and o200k_base, including peak memory and correctness checks.
+See the [multilingual benchmark and setup](docs/REPORT.md) for cl100k_base and o200k_base, including peak memory and correctness checks.
+
+## Repository guide
+
+| Folder | Contents |
+|---|---|
+| [src](src) | Native Blood tokenizer and package manifest |
+| [tools](tools) | Model preparation and dataset downloads |
+| [tests](tests) | Token parity and Unicode shortcut checks |
+| [benchmarks](benchmarks) | Timing, memory, profiling and [original implementation](benchmarks/before) |
+| [docs](docs) | Benchmark reports and optimization notes |
+| [results](results) | Raw samples, memory measurements and input hashes |
+
+Run the shell scripts from the repository root. Use `bash build.sh` to compile, `bash check.sh` for the multilingual checks and benchmark, or `bash rerun.sh` to reproduce the full comparison.
 
 ## Reproduce GPT-2 on Linux or WSL
 
@@ -13,17 +26,17 @@ Use Blood 0.0.19, Clang 21, uv and Python 3.12. The build script looks in the ex
 ```sh
 uv venv --python 3.12
 uv pip install -r requirements.txt
-.venv/bin/python prepare.py
+.venv/bin/python tools/prepare.py
 bash build.sh
 ./bloodtoken data/ja.txt 0 | head
-.venv/bin/python benchmark.py
+.venv/bin/python benchmarks/benchmark.py
 ```
 
 Preparation downloads the public GPT-2 vocabulary and merges via tiktoken, then builds a local binary table. Regenerate it after changing the layout. Only use trusted, locally prepared tables. The CLI prints one ID per line with 0, or elapsed nanoseconds per encoding with a positive repetition count.
 
 ## Original GPT-2 measurements
 
-Median elapsed milliseconds for a single complete input on Ubuntu WSL. Lower is faster. See [raw samples and input hashes](results.json).
+Median elapsed milliseconds for a single complete input on Ubuntu WSL. Lower is faster. See [raw samples and input hashes](results/results.json).
 
 | Input | Bytes | IDs | BloodToken | tiktoken list | tiktoken buffer | HF Tokenizers |
 |---|---:|---:|---:|---:|---:|---:|
@@ -39,7 +52,7 @@ Blood returns a native vector of 64-bit IDs. tiktoken 0.14.0 returns a Python li
 
 ## Implementation and limits
 
-Blood scans Unicode classes, handles GPT-2 contractions and whitespace, then greedily merges the lowest-ranked adjacent pair, resolving ties left to right. The [initial run](baseline.json) used a hash table for every lookup. The current version directly indexes byte pairs and caches adjacent ranks for pieces at least 12 bytes long. After merging, only the two neighboring ranks need recomputation.
+Blood scans Unicode classes, handles GPT-2 contractions and whitespace, then greedily merges the lowest-ranked adjacent pair, resolving ties left to right. The [initial run](results/baseline.json) used a hash table for every lookup. The current version directly indexes byte pairs and caches adjacent ranks for pieces at least 12 bytes long. After merging, only the two neighboring ranks need recomputation.
 
 The encoder has quadratic worst-case work on long individual pieces. Unicode versions can differ across libraries. Special markers are ordinary text. There is no decoder, streaming API, or training. The tests establish agreement on these inputs only.
 

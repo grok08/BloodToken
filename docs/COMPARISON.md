@@ -1,6 +1,6 @@
 # Before and after on the same machine
 
-All five interfaces returned matching IDs on each row. The comparison covers 4,851,611 IDs. See [method and limitations](OPTIMIZATION.md) and [all samples](comparison.json).
+All five interfaces returned matching IDs on each row. The comparison covers 4,851,611 IDs. See [method and limitations](OPTIMIZATION.md) and [all samples](../results/comparison.json).
 
 ## Median encoding time in ms
 
@@ -20,7 +20,7 @@ All five interfaces returned matching IDs on each row. The comparison covers 4,8
 
 ## Peak resident memory in MiB
 
-BloodToken uses the separate [GNU time run](native_rss.json) to avoid a 20.79 MiB launcher floor. Reference peaks use wait4. See the method notes.
+BloodToken uses the separate [GNU time run](../results/native_rss.json) to avoid a 20.79 MiB launcher floor. Reference peaks use wait4. See the method notes.
 
 | Encoding / dataset | Before | After | Change | tiktoken buffer | tiktoken list | Hugging Face |
 |---|---:|---:|---:|---:|---:|---:|

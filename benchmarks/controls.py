@@ -12,4 +12,4 @@ for name in ['latin','asian','mixed']:
             runs[key].append(measure([exe,'data/'+name+'.txt','5','cl100k_base']))
     report[name]=runs
     print(name, [median([ns for r in blocks for ns in r['samples_ns']])/1e6 for blocks in runs.values()], flush=True)
-Path('controls.json').write_text(json.dumps(report,indent=2)+chr(10))
+Path('results/controls.json').write_text(json.dumps(report,indent=2)+chr(10))

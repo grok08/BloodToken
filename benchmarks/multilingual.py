@@ -63,4 +63,4 @@ if __name__ == "__main__":
                        [sys.executable,__file__,name,path,impl,'5'])
                 row[impl] = measure(cmd)
                 print(name,group,impl,row[impl],flush=True)
-            Path('multilingual.json').write_text(json.dumps(results,indent=2)+chr(10))
+            Path('results/multilingual.json').write_text(json.dumps(results,indent=2)+chr(10))
